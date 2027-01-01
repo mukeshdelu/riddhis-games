@@ -34,18 +34,6 @@ function note(freq, len = 0.15, type = "triangle", vol = 0.15) {
 const tune = (...f) => f.forEach((x, i) => setTimeout(() => note(x, 0.25), i * 110));
 const pop = () => { note(rand(500, 900), 0.09, "square", 0.08); };
 
-/* She can't read yet, so every instruction is spoken */
-function say(text) {
-  if (save.mute || !("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices();
-  u.voice = v.find((x) => /en[-_]IN/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null;
-  u.lang = u.voice ? u.voice.lang : "en-IN";
-  u.rate = 0.85; u.pitch = 1.2;
-  speechSynthesis.speak(u);
-}
-if ("speechSynthesis" in window) speechSynthesis.getVoices();
-
 function confetti() {
   for (let i = 0; i < 50; i++) {
     const b = document.createElement("i");
@@ -72,7 +60,6 @@ function stop() {
   if (cleanup) cleanup();
   cleanup = null;
   document.querySelectorAll(".bit").forEach((b) => b.remove());
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
 }
 function open(g) {
   stop();
@@ -92,7 +79,6 @@ window.addEventListener("hashchange", route);
 const showSound = () => { $("sound").textContent = save.mute ? "🔇" : "🔊"; $("sound").setAttribute("aria-label", save.mute ? "Turn sound on" : "Turn sound off"); };
 $("sound").onclick = () => {
   save.mute = !save.mute; store(); showSound();
-  if (save.mute && "speechSynthesis" in window) speechSynthesis.cancel();
 };
 
 /* Nobody loses here: finishing any game wins a star */
@@ -100,7 +86,7 @@ function win(icon, text) {
   if (cleanup) cleanup();
   cleanup = null;
   save.stars = (save.stars || 0) + 1; store();
-  tune(523, 659, 784, 1047); confetti(); say(text + " You win a star!");
+  tune(523, 659, 784, 1047); confetti();
   const box = document.createElement("div"), game = current;
   box.className = "win";
   box.innerHTML = `<span class="pic">${icon}</span><p>${text}<br>⭐ ${save.stars}</p>
@@ -172,7 +158,6 @@ function colour(stage) {
       fillIn(b.querySelector("svg"), save.art[b.dataset.k] || {});
       b.onclick = () => paint(b.dataset.k);
     });
-    say("Pick a picture!");
   };
 
   const paint = (k) => {
@@ -186,7 +171,7 @@ function colour(stage) {
     const svg = stage.querySelector(".paper svg"), pots = [...stage.querySelectorAll(".pot")];
     fillIn(svg, art);
     pots.forEach((p, i) => (p.onclick = () => {
-      now = POTS[i]; pots.forEach((x) => x.setAttribute("aria-pressed", x === p)); note(400 + i * 40); say(now[0]);
+      now = POTS[i]; pots.forEach((x) => x.setAttribute("aria-pressed", x === p)); note(400 + i * 40);
     }));
     svg.onpointerdown = (e) => {
       const r = e.target.dataset && e.target.dataset.r;
@@ -203,13 +188,12 @@ function colour(stage) {
         const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 1520;
         const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, 1200, 1520); c.drawImage(img, 0, 0, 1200, 1520);
         const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `riddhi-${k}.png`; a.click();
-        say("Picture saved!");
+        tune(600, 800);
       };
       const copy = svg.cloneNode(true); copy.setAttribute("width", 1200); copy.setAttribute("height", 1520);
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
     };
-    $("done").onclick = () => { if (touched) win("👸", "So beautiful!"); else say("Pick a colour and touch the picture!"); };
-    say("Pick a colour and touch the picture!");
+    $("done").onclick = () => { if (touched) win("👸", "So beautiful!"); else note(220); };
   };
   choose();
 }
@@ -241,13 +225,12 @@ function popGame(stage) {
     for (let i = all.length - 1; i >= 0; i--) {
       const o = all[i];
       if (n < GOAL && Math.hypot(x - o.x - Math.sin(o.w) * 12, (y - o.y) / 1.15) < o.r * 1.25) {
-        all.splice(i, 1); burst(bits, o.x, o.y, o.col); pop(); say(String(++n));
+        all.splice(i, 1); burst(bits, o.x, o.y, o.col); pop(); n++;
         if (n === GOAL) ending = 1;
         return;
       }
     }
   };
-  say("Pop the balloons!");
   return b.stop;
 }
 
@@ -268,8 +251,7 @@ function fight(stage) {
       mine.splice(i, 1); burst(bits, o.x, o.y, o.col); note(180, 0.15, "sine", 0.3);
       if (!ending && Math.hypot(o.x - m.x, o.y - m.y) < R() * 1.35) {
         hits++; ouch = 0.6; spots.push({ x: (Math.random() - 0.5) * 1.3, y: (Math.random() - 0.3) * 1.1, col: o.col });
-        say(pick(["Splash!", "Got him!", "Ha ha ha!", "Yay!"]));
-        if (hits >= GOAL) { ending = 2.2; his.length = 0; tune(523, 659, 784); say("He wants to be friends!"); }
+        if (hits >= GOAL) { ending = 2.2; his.length = 0; tune(523, 659, 784); }
       }
     }
     if (!ending && (throwIn -= dt) <= 0) { his.push({ x: m.x, y: m.y + R(), v: b.H * 0.28, col: pick(BRIGHT) }); throwIn = rand(25, 40) / 10; }
@@ -316,7 +298,6 @@ function fight(stage) {
     mine.push({ sx: b.W / 2, sy: b.H - 100, tx, ty, x: b.W / 2, y: b.H - 100, k: 0, col: pick(BRIGHT) });
     note(420, 0.12, "sine");
   };
-  say("Throw balloons at the silly monster!");
   return b.stop;
 }
 
@@ -335,7 +316,6 @@ function car(stage) {
   let b = null;
   stage.innerHTML = `<div class="pick">${COLS.map(([n, c]) => `<button type="button" aria-label="${n}"><svg viewBox="-60 -70 120 140"><g fill="#2c2030"><rect x="-34" y="-36" width="12" height="24" rx="4"/><rect x="22" y="-36" width="12" height="24" rx="4"/><rect x="-34" y="22" width="12" height="24" rx="4"/><rect x="22" y="22" width="12" height="24" rx="4"/></g><rect x="-28" y="-56" width="56" height="112" rx="22" fill="${c}"/><rect x="-20" y="-28" width="40" height="20" rx="7" fill="#c9f1fa"/><rect x="-18" y="28" width="36" height="13" rx="6" fill="#c9f1fa"/><text y="20" font-size="28" text-anchor="middle">👑</text></svg></button>`).join("")}</div>`;
   stage.querySelectorAll("button").forEach((el, i) => (el.onclick = () => drive(COLS[i][1])));
-  say("Pick your car!");
   let onKey = null;
 
   function drive(col) {
@@ -356,8 +336,8 @@ function car(stage) {
       for (let i = things.length - 1; i >= 0; i--) {
         const o = things[i]; o.y += v * dt;
         if (!o.hit && Math.abs(o.y - cy()) < 66 && Math.abs(rx(o.p) - rx(pos)) < 62) {
-          if (o.bad) { o.hit = true; slow = 0.9; note(150, 0.3, "sine", 0.3); burst(bits, rx(o.p), o.y, "#58b8e8"); say("Splash!"); }
-          else if (!ending) { things.splice(i, 1); n++; burst(bits, rx(o.p), o.y, "#ffce3a"); note(500 + n * 40, 0.2); if (n >= GOAL) { ending = 1.8; say("Here is the castle!"); } continue; }
+          if (o.bad) { o.hit = true; slow = 0.9; note(150, 0.3, "sine", 0.3); burst(bits, rx(o.p), o.y, "#58b8e8"); }
+          else if (!ending) { things.splice(i, 1); n++; burst(bits, rx(o.p), o.y, "#ffce3a"); note(500 + n * 40, 0.2); if (n >= GOAL) { ending = 1.8; } continue; }
         }
         if (o.y > b.H + 60) things.splice(i, 1);
       }
@@ -385,7 +365,6 @@ function car(stage) {
     b.cv.onpointermove = steer;
     onKey = (e) => { const d = { ArrowLeft: -0.25, ArrowRight: 0.25 }[e.key]; if (d) { e.preventDefault(); want = Math.max(0, Math.min(1, want + d)); } };
     document.addEventListener("keydown", onKey);
-    say("Slide your finger to drive. Catch the treats!");
   }
   return () => { if (b) b.stop(); if (onKey) document.removeEventListener("keydown", onKey); };
 }
@@ -401,7 +380,7 @@ function pairs(stage) {
   let up = [], found = 0, wait;
   cards.forEach((card, i) => (card.onclick = () => {
     if (up.length === 2 || card.classList.contains("open")) return;
-    card.classList.add("open"); card.setAttribute("aria-label", PICS[deck[i]]); up.push(i); note(440); say(PICS[deck[i]]);
+    card.classList.add("open"); card.setAttribute("aria-label", PICS[deck[i]]); up.push(i); note(440);
     if (up.length < 2) return;
     const two = up;
     if (deck[two[0]] === deck[two[1]]) {
@@ -409,7 +388,6 @@ function pairs(stage) {
       if (++found === size) wait = setTimeout(() => { save.pairs = level + 1; win("🦋", "You found them all!"); }, 1000);
     } else wait = setTimeout(() => { two.forEach((k) => { cards[k].classList.remove("open"); cards[k].setAttribute("aria-label", `Card ${k + 1}`); }); up = []; }, 1300);
   }));
-  say("Find two the same!");
   return () => clearTimeout(wait);
 }
 
@@ -422,20 +400,17 @@ function find(stage) {
     const four = shuffle(Object.keys(COLS).filter((k) => k !== last)).slice(0, 4), want = pick(four);
     last = want;
     let solved = false;
-    stage.innerHTML = `<div class="ask"><button type="button" class="say">🔈 Find ${want}!</button>
+    stage.innerHTML = `<div class="ask"><p class="say">Find <b style="color:${COLS[want]}">${want}!</b></p>
       <div class="blobs">${four.map((k) => `<button type="button" class="blob" data-k="${k}" aria-label="${k}"><svg viewBox="0 0 100 100"><path d="M50 5C78 3 96 24 95 51C94 79 76 96 49 95C22 94 4 77 5 49C6 22 23 7 50 5Z" fill="${COLS[k]}"/><circle cx="35" cy="42" r="9" fill="#fff"/><circle cx="65" cy="42" r="9" fill="#fff"/><circle cx="36" cy="43" r="4.5" fill="#2c1030"/><circle cx="64" cy="43" r="4.5" fill="#2c1030"/><path d="M34 62Q50 78 66 62" fill="none" stroke="#2c1030" stroke-width="5" stroke-linecap="round"/></svg></button>`).join("")}</div>
       <div class="dots">${"⭐".repeat(round)}${"⚪".repeat(ROUNDS - round)}</div></div>`;
-    const q = () => say(`Find ${want}!`);
-    stage.querySelector(".say").onclick = q;
     stage.querySelectorAll(".blob").forEach((el) => (el.onclick = () => {
       if (solved) return;
       if (el.dataset.k === want) {
-        solved = true; tune(600, 800); say(`Yes! ${want}!`); round++;
+        solved = true; tune(600, 800); round++;
         stage.querySelectorAll(".blob").forEach((x) => { if (x !== el) x.style.opacity = 0.15; });
         wait = setTimeout(() => (round === ROUNDS ? win("🌈", "You know your colours!") : ask()), 1500);
-      } else { el.classList.remove("no"); void el.offsetWidth; el.classList.add("no"); say(`That is ${el.dataset.k}. Find ${want}!`); }
+      } else { el.classList.remove("no"); void el.offsetWidth; el.classList.add("no"); }
     }));
-    q();
   };
   ask();
   return () => clearTimeout(wait);
@@ -443,27 +418,24 @@ function find(stage) {
 
 /* ---------- Counting ---------- */
 function count(stage) {
-  const THINGS = [["🍓", "strawberries"], ["🐥", "chicks"], ["🎈", "balloons"], ["🍎", "apples"], ["🌻", "flowers"], ["🐟", "fish"]], ROUNDS = 5, nums = shuffle([1, 2, 3, 4, 5]), pics = shuffle(THINGS);
+  const THINGS = ["🍓", "🐥", "🎈", "🍎", "🌻", "🐟"], ROUNDS = 5, nums = shuffle([1, 2, 3, 4, 5]), pics = shuffle(THINGS);
   let round = 0, wait;
   const ask = () => {
-    const n = nums[round], [icon, name] = pics[round], opts = new Set([n]);
+    const n = nums[round], icon = pics[round], opts = new Set([n]);
     while (opts.size < 3) opts.add(rand(1, 5));
     let counted = 0, solved = false;
-    stage.innerHTML = `<div class="ask"><button type="button" class="say">🔈 How many?</button>
+    stage.innerHTML = `<div class="ask"><p class="say">How many?</p>
       <div class="things">${`<button type="button" aria-label="Count">${icon}</button>`.repeat(n)}</div>
       <div class="nums">${[...opts].sort().map((k) => `<button type="button">${k}</button>`).join("")}</div>
       <div class="dots">${"⭐".repeat(round)}${"⚪".repeat(ROUNDS - round)}</div></div>`;
-    const q = () => say(`How many ${name}? Touch and count!`);
-    stage.querySelector(".say").onclick = q;
-    stage.querySelectorAll(".things button").forEach((el) => (el.onclick = () => { if (solved || el.classList.contains("on")) return; el.classList.add("on"); counted++; note(400 + counted * 70); say(String(counted)); }));
+    stage.querySelectorAll(".things button").forEach((el) => (el.onclick = () => { if (solved || el.classList.contains("on")) return; el.classList.add("on"); counted++; note(400 + counted * 70); }));
     stage.querySelectorAll(".nums button").forEach((el) => (el.onclick = () => {
       if (solved) return;
       if (+el.textContent === n) {
-        solved = true; el.style.background = "#8fe0a0"; tune(600, 800); say(`Yes! ${n}!`); round++;
+        solved = true; el.style.background = "#8fe0a0"; tune(600, 800); round++;
         wait = setTimeout(() => (round === ROUNDS ? win("🍓", "You can count!") : ask()), 1500);
-      } else { el.classList.remove("no"); void el.offsetWidth; el.classList.add("no"); say(`That is ${el.textContent}. Try again!`); }
+      } else { el.classList.remove("no"); void el.offsetWidth; el.classList.add("no"); }
     }));
-    q();
   };
   ask();
   return () => clearTimeout(wait);
@@ -481,7 +453,6 @@ function piano(stage) {
   const up = (e) => held.delete(e.pointerId);
   window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   box.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); play(e.target); } };
-  say("Play some music!");
   return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
 }
 
