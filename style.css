@@ -1,0 +1,127 @@
+:root {
+  --sky: #bfeaf2;
+  --ink: #4a1942;
+  --berry: #d6246e;
+  --wall: #f9a8c4;
+  --wall-dark: #ee86ab;
+  --sun: #ffce3a;
+  --cream: #fffaf0;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--sky); }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  color: var(--ink);
+  font: 600 20px/1.3 "Baloo 2", "Nirmala UI", sans-serif;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, p { margin: 0; }
+button, a { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 5px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- Home: the page is a castle, every game is a door ---------- */
+#home { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 28px; padding: 20px 16px 26px; }
+h1 { font-size: clamp(2.5rem, 10vw, 4.6rem); font-weight: 800; line-height: 1.05; color: var(--berry); }
+.total { background: var(--cream); border-radius: 99px; padding: 4px 22px; font-size: 1.7rem; font-weight: 800; }
+.castle { position: relative; flex: 1; margin-top: 34px; background: var(--wall); padding: 26px 16px 48px; }
+.castle::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 34px;
+  background: repeating-linear-gradient(90deg, var(--wall) 0 44px, transparent 44px 76px);
+}
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 22px 18px; max-width: 980px; margin: 0 auto; }
+@media (min-width: 760px) { .doors { grid-template-columns: repeat(4, 1fr); gap: 28px; } }
+.door {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  text-decoration: none; text-align: center; background: var(--c);
+  border: 7px solid var(--cream); border-radius: 999px 999px 18px 18px;
+  aspect-ratio: 4 / 5; padding: 0 6px 12px; box-shadow: 0 7px 0 var(--wall-dark);
+  transition: transform .12s;
+}
+.door:active { transform: translateY(5px); }
+.door span { font-size: clamp(4rem, 19vw, 6.2rem); line-height: 1.25; }
+.door b { font-weight: 800; font-size: 1.25rem; line-height: 1.1; min-height: 2.2em; display: grid; place-items: center; }
+
+/* ---------- Game screen ---------- */
+#game { height: 100vh; height: 100dvh; display: flex; flex-direction: column; max-width: 1100px; margin: 0 auto; padding: 10px; gap: 10px; }
+.bar { display: flex; align-items: center; gap: 12px; }
+.bar h2 { flex: 1; text-align: center; font-weight: 800; font-size: clamp(1.3rem, 6vw, 2.1rem); line-height: 1.1; color: var(--berry); }
+.round {
+  flex: none; width: 62px; height: 62px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: var(--cream); font-size: 1.9rem; line-height: 1; text-decoration: none;
+  box-shadow: 0 4px 0 #8fcbd6;
+}
+.round:active { transform: translateY(3px); }
+#stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 24px; touch-action: none; }
+
+.big {
+  border: 0; border-radius: 22px; padding: 12px 26px; min-height: 68px; font-size: 1.5rem; font-weight: 800;
+  display: inline-grid; place-items: center; text-decoration: none;
+  background: var(--sun); box-shadow: 0 6px 0 #d99e00;
+}
+.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #d99e00; }
+
+/* Win screen */
+.win { position: absolute; inset: 0; z-index: 5; border-radius: 24px; background: var(--cream); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; overflow: hidden; }
+.win .pic { font-size: clamp(6rem, 30vw, 10rem); line-height: 1.1; animation: bounce .7s ease-in-out infinite alternate; }
+.win p { font-size: clamp(2rem, 8vw, 3rem); font-weight: 800; color: var(--berry); line-height: 1.1; }
+.win div { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+@keyframes bounce { to { transform: translateY(-18px); } }
+.bit { position: fixed; top: -30px; z-index: 9; width: 14px; height: 20px; border-radius: 4px; pointer-events: none; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(112vh) rotate(700deg); } }
+
+/* Pickers (which picture, which car) */
+.pick { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 14px; }
+.pick button { min-height: 0; min-width: 0; border: 7px solid var(--cream); border-radius: 26px; background: #fff; padding: 8px; display: grid; place-items: center; overflow: hidden; }
+.pick svg { width: 100%; height: 100%; min-height: 0; }
+
+/* Colouring */
+.paint { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.paper { flex: 1; min-height: 0; background: #fff; border-radius: 24px; padding: 6px; }
+.paper svg { display: block; width: 100%; height: 100%; }
+.paper [data-r] { cursor: pointer; }
+.pots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; justify-items: center; }
+.pot { width: 100%; max-width: 58px; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--cream); padding: 0; font-size: 1.4rem; line-height: 1; }
+.pot[aria-pressed=true] { border-color: var(--ink); transform: scale(1.14); }
+.tools { display: flex; justify-content: center; gap: 12px; }
+@media (min-width: 760px) {
+  .paint { flex-direction: row; }
+  .side { width: 210px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .pots { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tools { flex-wrap: wrap; }
+}
+@media (max-width: 759px) { .side { display: grid; gap: 10px; } }
+
+/* Cards, colours and counting */
+.cards { flex: 1; min-height: 0; display: grid; gap: 12px; align-content: center; justify-content: center; }
+.card { width: 100%; aspect-ratio: 1; border: 6px solid var(--cream); border-radius: 22px; background: var(--berry); padding: 0; line-height: 1; font-size: clamp(3rem, 16vw, 6rem); display: grid; place-items: center; }
+.card::before { content: "👑"; font-size: .7em; }
+.card span { display: none; }
+.card.open { background: #fff; }
+.card.open::before { content: none; }
+.card.open span { display: block; }
+.card.done { background: #b9f0c6; }
+
+.ask { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.ask > button.say { border: 0; background: none; font-size: clamp(2.2rem, 10vw, 3.6rem); font-weight: 800; line-height: 1.1; padding: 4px 14px; }
+.blobs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: min(100%, 460px, 58vh); }
+.blob { border: 0; padding: 0; background: none; aspect-ratio: 1; }
+.blob svg { width: 100%; height: 100%; display: block; }
+.things { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 560px; min-height: 2.6em; font-size: clamp(3.6rem, 17vw, 6.4rem); line-height: 1.2; }
+.things button { border: 0; background: none; padding: 0; line-height: inherit; transition: transform .15s; }
+.things button.on { transform: scale(1.2) rotate(-8deg); }
+.nums { display: flex; gap: 16px; }
+.nums button { width: clamp(84px, 26vw, 130px); aspect-ratio: 1; border: 6px solid var(--cream); border-radius: 26px; font-size: clamp(3rem, 14vw, 4.6rem); font-weight: 800; line-height: 1; background: var(--sun); }
+.dots { font-size: 1.5rem; letter-spacing: 3px; min-height: 1.3em; }
+.no { animation: no .4s; }
+@keyframes no { 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+
+/* Piano */
+.piano { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; touch-action: none; }
+.key { border: 0; border-radius: 14px 14px 26px 26px; padding: 0 0 18px; display: flex; align-items: flex-end; justify-content: center; font-size: clamp(1.7rem, 8vw, 4rem); touch-action: none; box-shadow: inset 0 -12px 0 rgb(0 0 0 / .14); }
+.key.on { transform: translateY(8px); filter: brightness(1.15); }
+
+@media (prefers-reduced-motion: reduce) { .win .pic, .no { animation: none; } .bit { display: none; } }
